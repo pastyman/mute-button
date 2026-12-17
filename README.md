@@ -4,17 +4,17 @@ On-screen mute control that sits beside the Android system navigation buttons (t
 
 ## Downloads
 
-Latest release: **[v1.0.1](https://github.com/pastyman/mute-button/releases/tag/v1.0.1)** (fixes instant crash on fresh install without overlay permission)
+Latest release: **[v1.0.3](https://github.com/pastyman/mute-button/releases/tag/v1.0.3)** (mandatory overlay permission + app-specific deep link)
 
 | APK | Link |
 |-----|------|
-| Release (recommended) | [mute-button-v1.0.1-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.1/mute-button-v1.0.1-release.apk) |
-| Debug | [mute-button-v1.0.1-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.1/mute-button-v1.0.1-debug.apk) |
+| Release (recommended) | [mute-button-v1.0.3-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.3/mute-button-v1.0.3-release.apk) |
+| Debug | [mute-button-v1.0.3-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.3/mute-button-v1.0.3-debug.apk) |
 
-Release APK is signed with a dedicated release keystore generated for this project (sideload/testing). Debug APK uses the standard Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.1) for signing details.
+Release APK is signed with a dedicated release keystore (sideload/testing). Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.3).
 
 ```bash
-adb install -r mute-button-v1.0.1-release.apk
+adb install -r mute-button-v1.0.3-release.apk
 ```
 
 ## Requirements
@@ -27,24 +27,37 @@ adb install -r mute-button-v1.0.1-release.apk
 
 1. **Microphone** — `AudioManager.isMicrophoneMute` / `setMicrophoneMute`. Public third-party API; some OEMs require `RECORD_AUDIO`, and active calls or apps holding the mic can override it.
 2. **Speaker / media** — mutes `STREAM_MUSIC`, plus `STREAM_SYSTEM` and `STREAM_VOICE_CALL` for a clearer “speaker off” effect, via `AudioManager.adjustStreamVolume(..., ADJUST_MUTE/UNMUTE)` with volume-0 fallback and restore from SharedPreferences.
-3. **One toggle** — both mute or unmute together; the overlay icon switches between unmuted (teal) and muted (red).
-4. **Persistence** — mute flag and prior stream volumes are stored in SharedPreferences and re-applied when the overlay service restarts.
+3. **One toggle** — tap mutes or unmutes together. Unmuted is a teal disc with a speaker icon; muted is a red disc with a slashed speaker. Toggle plays a short scale dip + icon crossfade + fill color transition (~180ms), then settles.
+4. **Drag** — Messenger-style: drag moves the bubble (touch-slop separates tap vs drag). Last X/Y is saved in SharedPreferences; first launch defaults just outside the nav inset. Position is clamped on-screen and out of the nav inset interior.
+5. **Persistence** — mute flag, prior stream volumes, and bubble position are stored in SharedPreferences and re-applied when the overlay service restarts (visual mute state restores without animation).
 
-## How nav-bar visibility sync works
+## Overlay placement
 
-True injection into the system navigation bar needs OEM/system privileges. This app uses `TYPE_APPLICATION_OVERLAY` positioned in the navigation inset region:
+True injection into the system navigation bar needs OEM/system privileges. This app uses an always-available `TYPE_APPLICATION_OVERLAY` docked just **outside** the nav inset (so taps are not stolen by SystemUI):
 
-- **API 30+ (primary):** `WindowManager.currentWindowMetrics.windowInsets` → `WindowInsets.Type.navigationBars()` `isVisible` + inset sizes.
-- **API 26–29 (best effort):** compare real vs usable display metrics to estimate nav-bar size.
-- **Poll (~250ms):** re-read metrics so immersive / gesture auto-hide updates reach the overlay even when the foreground app owns the inset callbacks.
-- When the nav bar is effectively hidden (not visible or zero-size insets), the mute control is `GONE`. When visible, it docks to the bottom trailing edge (3-button) or left/right gesture edge.
+- While the service runs, the mute control stays **visible** (nav show/hide sync is not required for the quick-mute use case).
+- Docking uses nav insets when present; if insets are zero (immersive), it falls back to a bottom-trailing corner with a typical nav-height offset.
+- **Poll (~250ms):** only to keep dock position correct across rotation / inset changes — not to hide the control.
 
-## Setup UX
+## Mute modes (settings)
 
-1. Launch the app.
-2. Grant **Display over other apps** (opens system settings).
-3. Optionally grant **Microphone** (needed on some devices for mic mute).
-4. Tap **Show mute button**. A low-priority foreground notification keeps the overlay service alive.
+Open the app for a small settings screen (also via the FGS notification):
+
+1. **Overlay permission is mandatory.** On launch (and via **Grant overlay permission**), the app opens **this app’s** overlay screen (`ACTION_MANAGE_OVERLAY_PERMISSION` + `package:com.mutebutton.overlay`), never the generic apps list. If the user returns without granting, a clear gate UI explains the app can’t work and offers retry; the bubble/service stay blocked until granted.
+2. **Draggable overlay bubble** — on/off after overlay is granted. Starts/stops `MuteOverlayService`. Teal = unmuted, red = muted; drag to move (position saved). Microphone permission is also requested (required for mic mute on many devices).
+3. **Quick Settings tile** — on/off. When on, the **Sound** tile works (blue/on = unmuted, off = muted). When off, the tile is unavailable; unpin it in QS edit if you want it removed from the shade.
+
+Prefs persist across restarts. Boot only restarts the bubble if that mode is enabled. Device-notes copy is not shown in the UI (see Known OS limitations below).
+
+### How to pin the Sound tile
+
+1. Swipe down twice to fully expand Quick Settings (or once then tap the pencil / edit).
+2. Tap **Edit** (pencil) on the QS panel.
+3. Find **Sound** under available tiles.
+4. Drag it into the active tiles next to Wi‑Fi / Bluetooth.
+5. Tap **Done**.
+
+## Overlay placement
 
 ## Build
 

@@ -69,4 +69,14 @@ object AppPermissions {
         val index = required.indexOf(step).let { if (it < 0) 0 else it } + 1
         return index to required.size
     }
+
+    /**
+     * After overlay is allowed: turn the draggable bubble toggle ON, persist,
+     * and start [MuteOverlayService].
+     */
+    fun enableBubbleAfterOverlayGranted(context: Context) {
+        if (!hasOverlay(context)) return
+        MutePreferences(context).bubbleEnabled = true
+        MuteOverlayService.start(context)
+    }
 }

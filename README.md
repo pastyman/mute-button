@@ -4,17 +4,17 @@ On-screen mute control that sits beside the Android system navigation buttons (t
 
 ## Downloads
 
-Latest release: **[v1.0.8](https://github.com/pastyman/mute-button/releases/tag/v1.0.8)** (sequential Notifications → mic → overlay)
+Latest release: **[v1.0.9](https://github.com/pastyman/mute-button/releases/tag/v1.0.9)** (bubble auto-ON when overlay granted)
 
 | APK | Link |
 |-----|------|
-| Release (recommended) | [mute-button-v1.0.8-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.8/mute-button-v1.0.8-release.apk) |
-| Debug | [mute-button-v1.0.8-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.8/mute-button-v1.0.8-debug.apk) |
+| Release (recommended) | [mute-button-v1.0.9-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.9/mute-button-v1.0.9-release.apk) |
+| Debug | [mute-button-v1.0.9-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.9/mute-button-v1.0.9-debug.apk) |
 
-Release APK is signed with a dedicated release keystore (sideload/testing). Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.8).
+Release APK is signed with a dedicated release keystore (sideload/testing). Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.9).
 
 ```bash
-adb install -r mute-button-v1.0.8-release.apk
+adb install -r mute-button-v1.0.9-release.apk
 ```
 
 ## Requirements
@@ -43,7 +43,7 @@ True injection into the system navigation bar needs OEM/system privileges. This 
 
 Open the app for a small settings screen (also via the FGS notification):
 
-1. **Permissions are mandatory, one after another, only when settings launches** (not from background/service alone): **Notifications → Record audio → Overlay**. Each step is coached and validated before advancing. Overlay uses OEM deep-links + coach (list last). Denied → **Try again**. App settings stay blocked until all are granted.
+1. **Permissions are mandatory, one after another, only when settings launches** (not from background/service alone): **Notifications → Record audio → Overlay**. Each step is coached and validated before advancing. Overlay uses OEM deep-links + coach (list last). Denied → **Try again**. When overlay is granted, the draggable bubble toggle is turned **ON** (persisted + service started). App settings stay blocked until all are granted.
 2. **Draggable overlay bubble** — on/off after overlay is granted. Starts/stops `MuteOverlayService`. Teal = unmuted, red = muted; drag to move (position saved). Microphone permission is also requested (required for mic mute on many devices).
 3. **Quick Settings tile** — on/off. When on, the **Sound** tile works (blue/on = unmuted, off = muted). When off, the tile is unavailable; unpin it in QS edit if you want it removed from the shade.
 

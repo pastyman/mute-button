@@ -130,6 +130,10 @@ class PermissionOnboardingActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Overlay may have been granted while we were in Settings without a result callback.
+        if (currentStep == AppPermissions.Step.OVERLAY && AppPermissions.hasOverlay(this)) {
+            AppPermissions.enableBubbleAfterOverlayGranted(this)
+        }
         if (AppPermissions.allGranted(this)) {
             continueToMain()
             return
@@ -220,6 +224,7 @@ class PermissionOnboardingActivity : AppCompatActivity() {
     private fun onReturnedFromOverlaySettings() {
         if (isFinishing) return
         if (AppPermissions.hasOverlay(this)) {
+            AppPermissions.enableBubbleAfterOverlayGranted(this)
             pulseAnimator?.cancel()
             bubblePreview.animate()
                 .scaleX(1.1f).scaleY(1.1f)
@@ -236,6 +241,9 @@ class PermissionOnboardingActivity : AppCompatActivity() {
     }
 
     private fun advanceAfterGrant() {
+        if (currentStep == AppPermissions.Step.OVERLAY && AppPermissions.hasOverlay(this)) {
+            AppPermissions.enableBubbleAfterOverlayGranted(this)
+        }
         val next = AppPermissions.nextMissing(this)
         if (next == null) {
             continueToMain()

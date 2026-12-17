@@ -9,6 +9,7 @@ import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -30,11 +31,13 @@ class OverlayOnboardingActivity : AppCompatActivity() {
 
     private var pulseAnimator: ObjectAnimator? = null
     private var awaitingGrant = false
+    private var leftForSettings = false
 
     private val overlayLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
         awaitingGrant = false
+        leftForSettings = false
         onReturnedFromSettings()
     }
 
@@ -54,20 +57,24 @@ class OverlayOnboardingActivity : AppCompatActivity() {
         cta = findViewById(R.id.ctaButton)
         footnote = findViewById(R.id.onboardingFootnote)
 
-        // Soft list tip always visible before leaving — OEMs often dump into a full apps list.
         hint.visibility = View.VISIBLE
-
         cta.setOnClickListener { startPermissionFlow() }
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    // Mandatory: leave the task rather than skipping into settings without grant.
                     moveTaskToBack(true)
                 }
             }
         )
         playEnterMotion()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (awaitingGrant) {
+            leftForSettings = true
+        }
     }
 
     override fun onResume() {
@@ -76,16 +83,17 @@ class OverlayOnboardingActivity : AppCompatActivity() {
             continueToMain()
             return
         }
-        // Some OEMs finish the settings activity without delivering the result callback.
-        if (awaitingGrant) {
+        // Only treat as “returned” after we actually left for Settings (avoids false deny).
+        if (awaitingGrant && leftForSettings) {
             awaitingGrant = false
+            leftForSettings = false
             onReturnedFromSettings()
         }
     }
 
     private fun startPermissionFlow() {
-        val plan = OverlayPermission.plan(this)
-        if (plan.needsListGuidance) {
+        val preview = OverlayPermission.plan(this)
+        if (preview.needsListGuidance) {
             hint.setText(R.string.onboarding_hint_list_emphasis)
         } else {
             hint.setText(R.string.onboarding_hint_list)
@@ -97,20 +105,31 @@ class OverlayOnboardingActivity : AppCompatActivity() {
         cta.isEnabled = false
         cta.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).withEndAction {
             cta.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
-            cta.isEnabled = true
-            awaitingGrant = true
-            launchSettings(plan.intent)
+            launchSettings()
         }.start()
     }
 
-    private fun launchSettings(intent: Intent) {
-        val launch = Intent(intent).apply {
-            flags = flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
+    private fun launchSettings() {
+        awaitingGrant = true
+        leftForSettings = false
+        val result = OverlayPermission.launchWithFallbacks(this, overlayLauncher)
+        cta.isEnabled = true
+
+        if (!result.started) {
+            awaitingGrant = false
+            Toast.makeText(this, R.string.onboarding_launch_failed, Toast.LENGTH_LONG).show()
+            title.setText(R.string.onboarding_title_denied)
+            body.setText(R.string.onboarding_body_launch_failed)
+            hint.setText(R.string.onboarding_hint_list_emphasis)
+            cta.setText(R.string.onboarding_cta_retry)
+            footnote.setText(R.string.onboarding_footnote_denied)
+            return
         }
-        try {
-            overlayLauncher.launch(launch)
-        } catch (t: Throwable) {
-            OverlayPermission.openForThisApp(this)
+
+        result.plan?.let { plan ->
+            if (plan.needsListGuidance) {
+                hint.setText(R.string.onboarding_hint_list_emphasis)
+            }
         }
     }
 
@@ -129,7 +148,6 @@ class OverlayOnboardingActivity : AppCompatActivity() {
             return
         }
 
-        // Denied / dismissed — same screen, stronger re-prompt (Messenger pattern).
         title.setText(R.string.onboarding_title_denied)
         body.setText(R.string.onboarding_body_denied)
         hint.visibility = View.VISIBLE

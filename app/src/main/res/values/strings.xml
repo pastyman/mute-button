@@ -23,6 +23,8 @@
     <string name="onboarding_footnote">Required — Mute Button can’t work without this.</string>
     <string name="onboarding_title_denied">Still needed</string>
     <string name="onboarding_body_denied">That didn’t stick. Tap Try again, turn on Display over other apps for Mute Button, then come back — we’ll pick up automatically.</string>
+    <string name="onboarding_body_launch_failed">Couldn’t open the system settings screen. Tap Try again. If it still fails, open Settings → Apps → Special app access → Display over other apps → Mute Button.</string>
+    <string name="onboarding_launch_failed">Couldn’t open overlay settings — try again or open Display over other apps in system Settings.</string>
     <string name="onboarding_footnote_denied">We’ll bring you right back here when you’re done.</string>
     <string name="grant_mic_required">Grant microphone permission (required)</string>
     <string name="done_settings">Done</string>

@@ -17,3 +17,6 @@ bin/
 gen/
 out/
 *.log
+*.idsig
+/dist/
+keystore.properties

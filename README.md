@@ -2,6 +2,21 @@
 
 On-screen mute control that sits beside the Android system navigation buttons (triangle / circle / square) and toggles **microphone + media/speaker output** together.
 
+## Downloads
+
+Latest release: **[v1.0.0](https://github.com/pastyman/mute-button/releases/tag/v1.0.0)**
+
+| APK | Link |
+|-----|------|
+| Release (recommended) | [mute-button-v1.0.0-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.0/mute-button-v1.0.0-release.apk) |
+| Debug | [mute-button-v1.0.0-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.0/mute-button-v1.0.0-debug.apk) |
+
+Release APK is signed with a dedicated release keystore generated for this project (sideload/testing). Debug APK uses the standard Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.0) for signing details.
+
+```bash
+adb install -r mute-button-v1.0.0-release.apk
+```
+
 ## Requirements
 
 - Android 8.0+ (API 26), target API 34

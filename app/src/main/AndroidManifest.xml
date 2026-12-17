@@ -32,6 +32,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".OverlayOnboardingActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MuteButton" />
+
         <service
             android:name=".MuteOverlayService"
             android:exported="false"

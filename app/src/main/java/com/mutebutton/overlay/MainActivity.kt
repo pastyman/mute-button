@@ -8,10 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.service.quicksettings.TileService
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.StyleSpan
-import android.graphics.Typeface
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -20,13 +16,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 /**
- * Settings for mute modes. Overlay permission is **mandatory**: until granted,
- * the bubble/service stay off and a clear gate UI prompts the user to open the
- * **app-specific** overlay settings (`package:` URI), with a retry button.
+ * Settings for mute modes. If overlay permission is missing, redirects to the
+ * Messenger-style [OverlayOnboardingActivity] (mandatory). Bubble/service stay
+ * blocked until granted.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -43,7 +38,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var doneButton: MaterialButton
 
     private var updatingSwitches = false
-    private var autoPromptedOverlay = false
 
     private val micPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -58,15 +52,16 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* FGS notification best-effort but requested */ }
 
-    /** Return here after the per-app overlay permission screen. */
-    private val overlayPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        onReturnedFromOverlaySettings()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(Intent(this, OverlayOnboardingActivity::class.java))
+            finish()
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            return
+        }
+
         setContentView(R.layout.activity_main)
         preferences = MutePreferences(this)
 
@@ -80,18 +75,16 @@ class MainActivity : AppCompatActivity() {
         micPermissionButton = findViewById(R.id.micPermissionButton)
         doneButton = findViewById(R.id.doneButton)
 
-        overlayPermissionButton.setOnClickListener { openOverlaySettings() }
+        // Gate is only a safety net if permission is revoked while settings is open.
+        permissionGate.visibility = View.GONE
+        overlayPermissionButton.setOnClickListener {
+            startActivity(Intent(this, OverlayOnboardingActivity::class.java))
+            finish()
+        }
         micPermissionButton.setOnClickListener {
             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
-        doneButton.setOnClickListener {
-            if (!canDrawOverlays()) {
-                toast(R.string.permission_denied_toast)
-                openOverlaySettings()
-                return@setOnClickListener
-            }
-            finish()
-        }
+        doneButton.setOnClickListener { finish() }
 
         bubbleSwitch.setOnCheckedChangeListener { _, checked ->
             if (updatingSwitches) return@setOnCheckedChangeListener
@@ -103,36 +96,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         maybeRequestNotificationPermission()
-        // First paint: if overlay missing, run the guided / OEM-aware flow once.
-        if (!canDrawOverlays() && !autoPromptedOverlay) {
-            autoPromptedOverlay = true
-            openOverlaySettings()
+        if (intent?.getBooleanExtra(EXTRA_FROM_ONBOARDING, false) == true && !hasMicPermission()) {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
     override fun onResume() {
         super.onResume()
-        // Always keep the service stopped until overlay is granted.
-        applyBubbleServiceState()
-        refreshUi()
-    }
-
-    private fun onReturnedFromOverlaySettings() {
-        applyBubbleServiceState()
-        refreshUi()
-        if (!canDrawOverlays()) {
-            toast(R.string.permission_denied_toast)
-            // Keep gate visible; user must tap Grant again.
+        if (!::preferences.isInitialized) return
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(Intent(this, OverlayOnboardingActivity::class.java))
+            finish()
             return
         }
-        // Overlay granted — request mic if still missing, then honor bubble preference.
-        if (!hasMicPermission()) {
-            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
-        if (preferences.bubbleEnabled) {
-            MuteOverlayService.start(this)
-            toast(R.string.toast_bubble_on)
-        }
+        applyBubbleServiceState()
+        refreshUi()
     }
 
     private fun onBubbleToggled(enabled: Boolean) {
@@ -143,9 +121,8 @@ class MainActivity : AppCompatActivity() {
                 updatingSwitches = false
                 preferences.bubbleEnabled = false
                 MuteOverlayService.stop(this)
-                toast(R.string.permission_denied_toast)
-                openOverlaySettings()
-                refreshUi()
+                startActivity(Intent(this, OverlayOnboardingActivity::class.java))
+                finish()
                 return
             }
             preferences.bubbleEnabled = true
@@ -182,7 +159,6 @@ class MainActivity : AppCompatActivity() {
         if (preferences.bubbleEnabled && canDrawOverlays()) {
             MuteOverlayService.start(this)
         } else {
-            // Block service until overlay is granted (also safe if already stopped).
             MuteOverlayService.stop(this)
         }
     }
@@ -192,9 +168,7 @@ class MainActivity : AppCompatActivity() {
         val micOk = hasMicPermission()
 
         permissionGate.visibility = if (overlayOk) View.GONE else View.VISIBLE
-        // Modes remain visible so QS can be configured, but bubble is hard-blocked.
         bubbleSwitch.isEnabled = overlayOk
-        doneButton.isEnabled = true
 
         updatingSwitches = true
         bubbleSwitch.isChecked = preferences.bubbleEnabled && overlayOk
@@ -210,58 +184,6 @@ class MainActivity : AppCompatActivity() {
             !preferences.bubbleEnabled && !preferences.qsTileEnabled ->
                 getString(R.string.status_modes_none)
             else -> getString(R.string.status_settings_modes)
-        }
-    }
-
-    /**
-     * Prefer OEM/app-specific overlay pages. When the device will likely show the
-     * full apps list, show an in-app guide (find **Mute Button**) first, then open
-     * Settings. Always keeps the mandatory retry path via the gate button.
-     */
-    private fun openOverlaySettings() {
-        val plan = OverlayPermission.plan(this)
-        if (plan.needsListGuidance) {
-            showOverlayListGuidanceDialog(plan.intent)
-        } else {
-            launchOverlaySettings(plan.intent)
-        }
-    }
-
-    private fun showOverlayListGuidanceDialog(settingsIntent: Intent) {
-        val appLabel = getString(R.string.app_name)
-        val raw = getString(R.string.overlay_guide_message, appLabel)
-        val message = SpannableString(raw)
-        val start = raw.indexOf(appLabel)
-        if (start >= 0) {
-            message.setSpan(
-                StyleSpan(Typeface.BOLD),
-                start,
-                start + appLabel.length,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.overlay_guide_title)
-            .setMessage(message)
-            .setCancelable(false)
-            .setPositiveButton(R.string.overlay_guide_continue) { _, _ ->
-                launchOverlaySettings(settingsIntent)
-            }
-            .setNegativeButton(R.string.overlay_guide_cancel) { _, _ ->
-                toast(R.string.permission_denied_toast)
-                refreshUi()
-            }
-            .show()
-    }
-
-    private fun launchOverlaySettings(intent: Intent) {
-        val launchIntent = Intent(intent).apply {
-            flags = flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
-        }
-        try {
-            overlayPermissionLauncher.launch(launchIntent)
-        } catch (t: Throwable) {
-            OverlayPermission.openForThisApp(this)
         }
     }
 
@@ -288,5 +210,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_SHOW_SETTINGS = "show_settings"
+        const val EXTRA_FROM_ONBOARDING = "from_onboarding"
     }
 }

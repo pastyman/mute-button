@@ -13,8 +13,9 @@ import android.util.Log
  * (`com.mutebutton.overlay`), preferring OEM per-app screens.
  *
  * Many OEMs ignore [Settings.ACTION_MANAGE_OVERLAY_PERMISSION] + `package:` and
- * still show the full apps list — callers should show in-app guidance first when
- * [OpenPlan.needsListGuidance] is true (and ideally always before opening Settings).
+ * still show the full apps list — [OverlayOnboardingActivity] always shows in-app
+ * guidance before opening Settings, with stronger copy when
+ * [OpenPlan.needsListGuidance] is true.
  */
 object OverlayPermission {
 

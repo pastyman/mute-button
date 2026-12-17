@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/muteControlRoot"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:background="@drawable/bg_mute_unmuted"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackgroundBorderless"
+    android:contentDescription="@string/mute_content_description">
+
+    <!-- Dual icons enable a short crossfade on toggle. Not clickable so the
+         parent FrameLayout always owns the tap. -->
+    <ImageView
+        android:id="@+id/iconUnmuted"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_mic_speaker_on" />
+
+    <ImageView
+        android:id="@+id/iconMuted"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:alpha="0"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_mic_speaker_off" />
+</FrameLayout>

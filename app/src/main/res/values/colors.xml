@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0F1419</color>
+    <color name="surface">#1A222C</color>
+    <color name="text_primary">#F4F7FA</color>
+    <color name="text_secondary">#A8B3BF</color>
+    <color name="accent">#3DDBA0</color>
+    <color name="accent_muted">#E85D5D</color>
+    <color name="button_bg">#24303C</color>
+    <color name="overlay_unmuted">#CC24303C</color>
+    <color name="overlay_muted">#CC8B2E2E</color>
+    <!-- High-contrast overlay fills — readable at ~48dp on phone and tablet. -->
+    <color name="overlay_unmuted_fill">#E61FA97A</color>
+    <color name="overlay_unmuted_stroke">#FFFFFFFF</color>
+    <color name="overlay_muted_fill">#F2D32F2F</color>
+    <color name="overlay_muted_stroke">#FFFFC7C7</color>
+    <color name="ic_launcher_background">#0F1419</color>
+</resources>

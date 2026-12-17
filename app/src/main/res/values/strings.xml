@@ -13,7 +13,29 @@
     <string name="permission_gate_retry">Continue to allow</string>
     <string name="permission_denied_toast">Overlay permission is required. Mute Button can’t run without it.</string>
     <string name="onboarding_brand">Mute Button</string>
+    <string name="onboarding_step_progress">Step %1$d of %2$d</string>
+    <string name="onboarding_footnote_chain">Required — Mute Button can’t run until each permission is granted.</string>
     <string name="onboarding_preview_caption">Your mute control over other apps</string>
+
+    <string name="perm_notif_title">Allow notifications</string>
+    <string name="perm_notif_title_denied">Notifications still needed</string>
+    <string name="perm_notif_body">Mute Button shows a quiet status notification while the bubble is active. Allow notifications so Android can keep the mute control running.</string>
+    <string name="perm_notif_body_denied">Notifications aren’t on yet. Tap Try again and allow them for Mute Button.</string>
+    <string name="perm_notif_coach_heading">On the next prompt</string>
+    <string name="perm_notif_coach_steps">1. Choose Allow for Mute Button\n2. We’ll move on to the next permission</string>
+    <string name="perm_notif_hint">This is step 1 — microphone and overlay come next.</string>
+    <string name="perm_notif_cta">Allow notifications</string>
+
+    <string name="perm_mic_title">Allow microphone access</string>
+    <string name="perm_mic_title_denied">Microphone still needed</string>
+    <string name="perm_mic_body">Mute Button needs microphone access so it can mute and unmute the mic on this device.</string>
+    <string name="perm_mic_body_denied">Microphone access isn’t on yet. Tap Try again and allow it for Mute Button.</string>
+    <string name="perm_mic_coach_heading">On the next prompt</string>
+    <string name="perm_mic_coach_steps">1. Choose Allow for Mute Button\n2. We’ll move on to overlay permission next</string>
+    <string name="perm_mic_hint">This is required for mic mute to work.</string>
+    <string name="perm_mic_cta">Allow microphone</string>
+    <string name="perm_open_settings_hint">Permission was blocked earlier. We’ll open Mute Button’s system settings so you can turn it on.</string>
+
     <string name="onboarding_title">Allow Mute Button over other apps</string>
     <string name="onboarding_body">Like Messenger chat heads — one floating mute control while you use other apps. Next you’ll turn on Display over other apps for Mute Button.</string>
     <string name="onboarding_body_list">Android may show a list of apps. You need to find Mute Button and allow it to display over other apps.</string>
@@ -40,7 +62,7 @@
     <string name="mode_qs_body">Sound tile in the shade (next to Wi‑Fi / Bluetooth). On = unmuted; off = muted.</string>
     <string name="tile_pin_hint">To pin: swipe down → Edit (pencil) → drag Sound into active tiles → Done. Turn this switch off to make the tile unavailable (unpin it in QS edit if you want it gone).</string>
     <string name="status_settings_modes">Turn mute modes on or off below.</string>
-    <string name="status_permission_blocked">App blocked until overlay permission is granted.</string>
+    <string name="status_permission_blocked">App blocked until notifications, microphone, and overlay permissions are granted.</string>
     <string name="status_modes_none">No mute modes are on.</string>
     <string name="toast_bubble_on">Bubble enabled</string>
     <string name="toast_bubble_off">Bubble disabled</string>

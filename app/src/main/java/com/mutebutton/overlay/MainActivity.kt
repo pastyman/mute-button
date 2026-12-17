@@ -1,27 +1,21 @@
 package com.mutebutton.overlay
 
-import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.service.quicksettings.TileService
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 /**
- * Settings for mute modes. If overlay permission is missing, redirects to the
- * Messenger-style [OverlayOnboardingActivity] (mandatory). Bubble/service stay
- * blocked until granted.
+ * Settings for mute modes. On launch, if any required permission is missing,
+ * redirects to [PermissionOnboardingActivity] (notifications → mic → overlay).
+ * Does not start that chain from background/service alone.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -39,26 +33,11 @@ class MainActivity : AppCompatActivity() {
 
     private var updatingSwitches = false
 
-    private val micPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        refreshUi()
-        if (!hasMicPermission()) {
-            toast(R.string.mic_permission_body)
-        }
-    }
-
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* FGS notification best-effort but requested */ }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (!Settings.canDrawOverlays(this)) {
-            startActivity(Intent(this, OverlayOnboardingActivity::class.java))
-            finish()
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        if (!AppPermissions.allGranted(this)) {
+            openPermissionChain()
             return
         }
 
@@ -75,15 +54,10 @@ class MainActivity : AppCompatActivity() {
         micPermissionButton = findViewById(R.id.micPermissionButton)
         doneButton = findViewById(R.id.doneButton)
 
-        // Gate is only a safety net if permission is revoked while settings is open.
         permissionGate.visibility = View.GONE
-        overlayPermissionButton.setOnClickListener {
-            startActivity(Intent(this, OverlayOnboardingActivity::class.java))
-            finish()
-        }
-        micPermissionButton.setOnClickListener {
-            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        micPermissionButton.visibility = View.GONE
+        overlayPermissionButton.setOnClickListener { openPermissionChain() }
+        micPermissionButton.setOnClickListener { openPermissionChain() }
         doneButton.setOnClickListener { finish() }
 
         bubbleSwitch.setOnCheckedChangeListener { _, checked ->
@@ -94,41 +68,37 @@ class MainActivity : AppCompatActivity() {
             if (updatingSwitches) return@setOnCheckedChangeListener
             onQsTileToggled(checked)
         }
-
-        maybeRequestNotificationPermission()
-        if (intent?.getBooleanExtra(EXTRA_FROM_ONBOARDING, false) == true && !hasMicPermission()) {
-            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
     }
 
     override fun onResume() {
         super.onResume()
         if (!::preferences.isInitialized) return
-        if (!Settings.canDrawOverlays(this)) {
-            startActivity(Intent(this, OverlayOnboardingActivity::class.java))
-            finish()
+        if (!AppPermissions.allGranted(this)) {
+            openPermissionChain()
             return
         }
         applyBubbleServiceState()
         refreshUi()
     }
 
+    private fun openPermissionChain() {
+        startActivity(Intent(this, PermissionOnboardingActivity::class.java))
+        finish()
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+    }
+
     private fun onBubbleToggled(enabled: Boolean) {
         if (enabled) {
-            if (!canDrawOverlays()) {
+            if (!AppPermissions.allGranted(this)) {
                 updatingSwitches = true
                 bubbleSwitch.isChecked = false
                 updatingSwitches = false
                 preferences.bubbleEnabled = false
                 MuteOverlayService.stop(this)
-                startActivity(Intent(this, OverlayOnboardingActivity::class.java))
-                finish()
+                openPermissionChain()
                 return
             }
             preferences.bubbleEnabled = true
-            if (!hasMicPermission()) {
-                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            }
             MuteOverlayService.start(this)
             toast(R.string.toast_bubble_on)
         } else {
@@ -156,7 +126,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyBubbleServiceState() {
-        if (preferences.bubbleEnabled && canDrawOverlays()) {
+        if (preferences.bubbleEnabled && AppPermissions.hasOverlay(this)) {
             MuteOverlayService.start(this)
         } else {
             MuteOverlayService.stop(this)
@@ -164,48 +134,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshUi() {
-        val overlayOk = canDrawOverlays()
-        val micOk = hasMicPermission()
+        val allOk = AppPermissions.allGranted(this)
+        val overlayOk = AppPermissions.hasOverlay(this)
 
-        permissionGate.visibility = if (overlayOk) View.GONE else View.VISIBLE
-        bubbleSwitch.isEnabled = overlayOk
+        permissionGate.visibility = if (allOk) View.GONE else View.VISIBLE
+        bubbleSwitch.isEnabled = allOk
+        micPermissionButton.visibility = View.GONE
 
         updatingSwitches = true
         bubbleSwitch.isChecked = preferences.bubbleEnabled && overlayOk
         qsTileSwitch.isChecked = preferences.qsTileEnabled
         updatingSwitches = false
 
-        micPermissionButton.visibility =
-            if (overlayOk && !micOk) View.VISIBLE else View.GONE
         tilePinHint.visibility = if (preferences.qsTileEnabled) View.VISIBLE else View.GONE
 
         statusText.text = when {
-            !overlayOk -> getString(R.string.status_permission_blocked)
+            !allOk -> getString(R.string.status_permission_blocked)
             !preferences.bubbleEnabled && !preferences.qsTileEnabled ->
                 getString(R.string.status_modes_none)
             else -> getString(R.string.status_settings_modes)
         }
-    }
-
-    private fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(this)
-
-    private fun hasMicPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun maybeRequestNotificationPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     companion object {

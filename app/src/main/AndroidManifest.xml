@@ -29,6 +29,9 @@
             <action android:name="android.settings.MANAGE_APPLICATIONS_SETTINGS" />
         </intent>
         <intent>
+            <action android:name="android.settings.APP_NOTIFICATION_SETTINGS" />
+        </intent>
+        <intent>
             <action android:name="miui.intent.action.APP_PERM_EDITOR" />
         </intent>
         <intent>
@@ -64,7 +67,7 @@
         </activity>
 
         <activity
-            android:name=".OverlayOnboardingActivity"
+            android:name=".PermissionOnboardingActivity"
             android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MuteButton" />

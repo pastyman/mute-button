@@ -125,7 +125,10 @@ class MainActivity : AppCompatActivity() {
     private fun applyBubbleServiceState() {
         if (preferences.bubbleEnabled && canDrawOverlays()) {
             MuteOverlayService.start(this)
-        } else if (!preferences.bubbleEnabled) {
+        } else {
+            // stopService is safe when the service is not running — unlike the old
+            // startService(ACTION_STOP) path, which created the service and crashed
+            // without overlay permission.
             MuteOverlayService.stop(this)
         }
     }

@@ -15,6 +15,7 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -31,6 +32,9 @@ import androidx.core.content.ContextCompat
  * bubble. Tap toggles mute; drag moves the bubble (Messenger-style). Position is
  * persisted and restored across restarts. Mute state stays in sync with the
  * Quick Settings tile via [MuteStateHub].
+ *
+ * Must not add the overlay window without [Settings.canDrawOverlays] — that throws
+ * and kills the process (including MainActivity on the same UID).
  */
 class MuteOverlayService : Service() {
 
@@ -71,17 +75,26 @@ class MuteOverlayService : Service() {
         muteController = MuteController(this, preferences)
         muteController.restorePersistedState()
         touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+
+        if (!Settings.canDrawOverlays(this)) {
+            Log.e(TAG, "SYSTEM_ALERT_WINDOW not granted — refusing to start overlay service")
+            // Still enter foreground briefly so startForegroundService is satisfied, then stop.
+            startAsForeground()
+            stopSelf()
+            return
+        }
+
         startAsForeground()
-        showOverlay()
-        preferences.bubbleEnabled = true
+        if (!showOverlay()) {
+            stopSelf()
+            return
+        }
         registerMuteReceiver()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                // Do not clear bubbleEnabled here — stop may be transient; prefs are
-                // owned by settings toggles. Caller sets bubbleEnabled before stop.
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -89,6 +102,11 @@ class MuteOverlayService : Service() {
                 val muted = MuteStateHub.toggle(this)
                 applyMute(muted, animate = true)
             }
+        }
+        // If we refused overlay setup in onCreate, stay non-sticky.
+        if (overlayView == null) {
+            stopSelf()
+            return START_NOT_STICKY
         }
         return START_STICKY
     }
@@ -166,8 +184,13 @@ class MuteOverlayService : Service() {
         }
     }
 
-    private fun showOverlay() {
-        if (overlayView != null) return
+    /** @return false if the overlay window could not be attached. */
+    private fun showOverlay(): Boolean {
+        if (overlayView != null) return true
+        if (!Settings.canDrawOverlays(this)) {
+            Log.e(TAG, "showOverlay aborted — overlay permission missing")
+            return false
+        }
 
         val root = LayoutInflater.from(this).inflate(R.layout.overlay_mute_button_compact, null)
         val control = root.findViewById<View>(R.id.muteControlRoot) ?: root
@@ -195,13 +218,19 @@ class MuteOverlayService : Service() {
             }
         }
 
-        windowManager.addView(root, params)
-        overlayView = root
-        muteControlRoot = control
-        toggleAnimator = MuteToggleAnimator(control, iconOn, iconOff)
-        overlayParams = params
-        applyMute(muteController.isMuted, animate = false)
-        layoutOverlay(preferSaved = true)
+        return try {
+            windowManager.addView(root, params)
+            overlayView = root
+            muteControlRoot = control
+            toggleAnimator = MuteToggleAnimator(control, iconOn, iconOff)
+            overlayParams = params
+            applyMute(muteController.isMuted, animate = false)
+            layoutOverlay(preferSaved = true)
+            true
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to add overlay window", t)
+            false
+        }
     }
 
     /**
@@ -407,16 +436,23 @@ class MuteOverlayService : Service() {
         private const val NOTIFICATION_ID = 42
 
         fun start(context: Context) {
+            if (!Settings.canDrawOverlays(context)) {
+                Log.w(TAG, "start() skipped — SYSTEM_ALERT_WINDOW not granted")
+                return
+            }
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, MuteOverlayService::class.java)
             )
         }
 
+        /**
+         * Use [Context.stopService] — never [Context.startService] with a stop action.
+         * Starting the service just to stop it still runs [onCreate], which used to
+         * crash when overlay permission was missing (fresh install / settings open).
+         */
         fun stop(context: Context) {
-            context.startService(
-                Intent(context, MuteOverlayService::class.java).apply { action = ACTION_STOP }
-            )
+            context.stopService(Intent(context, MuteOverlayService::class.java))
         }
     }
 }

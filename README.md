@@ -4,17 +4,17 @@ On-screen mute control that sits beside the Android system navigation buttons (t
 
 ## Downloads
 
-Latest release: **[v1.0.0](https://github.com/pastyman/mute-button/releases/tag/v1.0.0)**
+Latest release: **[v1.0.1](https://github.com/pastyman/mute-button/releases/tag/v1.0.1)** (fixes instant crash on fresh install without overlay permission)
 
 | APK | Link |
 |-----|------|
-| Release (recommended) | [mute-button-v1.0.0-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.0/mute-button-v1.0.0-release.apk) |
-| Debug | [mute-button-v1.0.0-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.0/mute-button-v1.0.0-debug.apk) |
+| Release (recommended) | [mute-button-v1.0.1-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.1/mute-button-v1.0.1-release.apk) |
+| Debug | [mute-button-v1.0.1-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.1/mute-button-v1.0.1-debug.apk) |
 
-Release APK is signed with a dedicated release keystore generated for this project (sideload/testing). Debug APK uses the standard Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.0) for signing details.
+Release APK is signed with a dedicated release keystore generated for this project (sideload/testing). Debug APK uses the standard Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.1) for signing details.
 
 ```bash
-adb install -r mute-button-v1.0.0-release.apk
+adb install -r mute-button-v1.0.1-release.apk
 ```
 
 ## Requirements

@@ -15,9 +15,12 @@ import androidx.activity.result.ActivityResultLauncher
 /**
  * Opens overlay / “draw over other apps” settings for **this** package.
  *
- * Android 11+ package visibility can make [Intent.resolveActivity] return null for
- * Settings / OEM screens unless `<queries>` is declared — we still **try** known
- * system intents and walk a fallback chain so Continue never becomes a silent no-op.
+ * Preference order (OEM deep-links + coach):
+ * 1. OEM **single-app** overlay / permission screens
+ * 2. AOSP package-specific overlay screens
+ * 3. List / app-details only as last resort
+ *
+ * Android 11+ `<queries>` + try/catch fallbacks keep Continue from silently no-op’ing.
  */
 object OverlayPermission {
 
@@ -25,9 +28,9 @@ object OverlayPermission {
     const val APP_PACKAGE = "com.mutebutton.overlay"
 
     enum class Strategy {
-        /** Likely a single-app toggle page. */
+        /** Single-app toggle — coach: turn on for Mute Button. */
         APP_SPECIFIC,
-        /** Likely the full overlays list — show “find Mute Button” guidance first. */
+        /** Full apps list — coach: find Mute Button, then allow. */
         LIST_WITH_GUIDANCE
     }
 
@@ -45,7 +48,6 @@ object OverlayPermission {
         val errorMessage: String? = null
     )
 
-    /** Primary AOSP intent targeting this package (often still a list on OEM skins). */
     fun appOverlayIntent(context: Context): Intent {
         val pkg = context.packageName
         return Intent(
@@ -59,7 +61,6 @@ object OverlayPermission {
         }
     }
 
-    /** Overlay list without a package URI (always resolvable on stock Settings). */
     fun overlayListIntent(): Intent =
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
 
@@ -69,8 +70,8 @@ object OverlayPermission {
         }
 
     /**
-     * Ordered candidates: reliable system intents first, then OEM-specific,
-     * then app-details last resort. Callers should try until one starts.
+     * Ordered candidates for launch + coach copy.
+     * OEM single-app → AOSP package-specific → list last.
      */
     fun candidates(context: Context): List<OpenPlan> {
         val pkg = context.packageName
@@ -78,27 +79,31 @@ object OverlayPermission {
         val brand = Build.BRAND.orEmpty().lowercase()
         val out = mutableListOf<OpenPlan>()
 
-        // 1) System manage-overlay for this package — always try (ignore resolve).
+        // 1) OEM single-app deep-links (preferred).
+        for (intent in oemSingleAppCandidates(pkg, manufacturer, brand)) {
+            out += OpenPlan(intent, Strategy.APP_SPECIFIC, "OEM:" + describe(intent))
+        }
+
+        // 2) AOSP package-specific overlay activities / manage-overlay + package URI.
+        for (intent in aospSpecificCandidates(pkg)) {
+            out += OpenPlan(intent, Strategy.APP_SPECIFIC, "AOSP:" + describe(intent))
+        }
         out += OpenPlan(
             appOverlayIntent(context),
+            // Many OEMs still dump into a list even with package: — coach for list to be safe.
             Strategy.LIST_WITH_GUIDANCE,
             "MANAGE_OVERLAY+package"
         )
-        // 2) System manage-overlay list (no URI).
+
+        // 3) List / last-resort only.
+        for (intent in oemListCandidates(pkg, manufacturer, brand)) {
+            out += OpenPlan(intent, Strategy.LIST_WITH_GUIDANCE, "OEM_LIST:" + describe(intent))
+        }
         out += OpenPlan(
             overlayListIntent(),
             Strategy.LIST_WITH_GUIDANCE,
             "MANAGE_OVERLAY"
         )
-
-        // 3) OEM / AOSP component intents when visible.
-        for (intent in oemSpecificCandidates(pkg, manufacturer, brand) + aospSpecificCandidates(pkg)) {
-            if (canResolve(context, intent)) {
-                out += OpenPlan(intent, Strategy.APP_SPECIFIC, describe(intent))
-            }
-        }
-
-        // 4) App details — user can open permissions from there.
         out += OpenPlan(
             appDetailsIntent(context),
             Strategy.LIST_WITH_GUIDANCE,
@@ -108,13 +113,16 @@ object OverlayPermission {
         return out.distinctBy { describe(it.intent) }
     }
 
-    /** Best single plan for UI copy (does not mean only this intent will be tried). */
-    fun plan(context: Context): OpenPlan = candidates(context).first()
+    /** Preferred plan for coach UI (first candidate in preference order). */
+    fun plan(context: Context): OpenPlan {
+        val all = candidates(context)
+        // Prefer a resolvable OEM/AOSP single-app plan for copy when visible.
+        all.firstOrNull {
+            it.strategy == Strategy.APP_SPECIFIC && canResolve(context, it.intent)
+        }?.let { return it }
+        return all.first()
+    }
 
-    /**
-     * Launch via [ActivityResultLauncher], walking fallbacks until one starts.
-     * Returns whether Settings (or a fallback screen) was actually started.
-     */
     fun launchWithFallbacks(
         activity: Activity,
         launcher: ActivityResultLauncher<Intent>
@@ -124,10 +132,11 @@ object OverlayPermission {
 
         for (plan in plans) {
             val launch = forActivityResult(plan.intent)
-            // Prefer resolve when we can see the target; always attempt known system actions.
             val systemAction = isKnownSystemSettingsAction(launch)
-            if (!systemAction && !canResolve(activity, launch)) {
-                Log.i(TAG, "Skip unresolved ${plan.label}")
+            // Always attempt system settings actions; OEM/AOSP components only if resolved
+            // OR try anyway for OEM single-app (ActivityNotFound skips).
+            if (!systemAction && !canResolve(activity, launch) && plan.strategy != Strategy.APP_SPECIFIC) {
+                Log.i(TAG, "Skip unresolved list candidate ${plan.label}")
                 continue
             }
             try {
@@ -143,7 +152,6 @@ object OverlayPermission {
             }
         }
 
-        // Last ditch: startActivity without Activity Result (still better than silent no-op).
         for (plan in plans) {
             try {
                 activity.startActivity(
@@ -193,7 +201,7 @@ object OverlayPermission {
             flags = flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
         }
 
-    private fun oemSpecificCandidates(
+    private fun oemSingleAppCandidates(
         pkg: String,
         manufacturer: String,
         brand: String
@@ -203,16 +211,13 @@ object OverlayPermission {
             manufacturer.contains(it) || brand.contains(it)
         }
         val isSamsung = manufacturer.contains("samsung") || brand.contains("samsung")
-        val isHuawei = listOf("huawei", "honor").any {
-            manufacturer.contains(it) || brand.contains(it)
-        }
-        val isOppo = listOf("oppo", "realme", "oneplus").any {
-            manufacturer.contains(it) || brand.contains(it)
-        }
         val isVivo = listOf("vivo", "iqoo").any {
             manufacturer.contains(it) || brand.contains(it)
         }
         val isMeizu = manufacturer.contains("meizu") || brand.contains("meizu")
+        val isHuawei = listOf("huawei", "honor").any {
+            manufacturer.contains(it) || brand.contains(it)
+        }
 
         if (isXiaomi) {
             out += miuiPermEditor(pkg, "com.miui.permcenter.permissions.PermissionsEditorActivity")
@@ -228,6 +233,61 @@ object OverlayPermission {
                 pkg
             )
         }
+        if (isVivo) {
+            out += Intent().apply {
+                setClassName(
+                    "com.vivo.permissionmanager",
+                    "com.vivo.permissionmanager.activity.SoftPermissionDetailActivity"
+                )
+                putExtra("packagename", pkg)
+                putExtra("packageName", pkg)
+            }
+            out += componentIntent(
+                "com.iqoo.secure",
+                "com.iqoo.secure.ui.phoneoptimize.FloatWindowManager",
+                pkg
+            )
+        }
+        if (isMeizu) {
+            out += Intent("com.meizu.safe.security.SHOW_APPSEC").apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                putExtra("packageName", pkg)
+            }
+        }
+        if (isHuawei) {
+            // Best-effort single-app entry when present on device.
+            out += Intent().apply {
+                setClassName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.permissionmanager.ui.MainActivity"
+                )
+                putExtra("packageName", pkg)
+                putExtra("package", pkg)
+            }
+        }
+
+        // Custom ROMs / mismatched manufacturer strings — still try MIUI editor lightly.
+        if (!isXiaomi) {
+            out += Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                putExtra("extra_pkgname", pkg)
+            }
+        }
+        return out
+    }
+
+    private fun oemListCandidates(
+        pkg: String,
+        manufacturer: String,
+        brand: String
+    ): List<Intent> {
+        val out = mutableListOf<Intent>()
+        val isHuawei = listOf("huawei", "honor").any {
+            manufacturer.contains(it) || brand.contains(it)
+        }
+        val isOppo = listOf("oppo", "realme", "oneplus").any {
+            manufacturer.contains(it) || brand.contains(it)
+        }
+
         if (isHuawei) {
             out += componentIntent(
                 "com.huawei.systemmanager",
@@ -246,25 +306,6 @@ object OverlayPermission {
                 "com.oppo.safe.permission.floatwindow.FloatWindowListActivity",
                 pkg
             )
-        }
-        if (isVivo) {
-            out += Intent().apply {
-                setClassName(
-                    "com.vivo.permissionmanager",
-                    "com.vivo.permissionmanager.activity.SoftPermissionDetailActivity"
-                )
-                putExtra("packagename", pkg)
-                putExtra("packageName", pkg)
-            }
-        }
-        if (isMeizu) {
-            out += Intent("com.meizu.safe.security.SHOW_APPSEC").apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-                putExtra("packageName", pkg)
-            }
-        }
-        if (!isXiaomi) {
-            out += miuiPermEditor(pkg, "com.miui.permcenter.permissions.PermissionsEditorActivity")
         }
         return out
     }

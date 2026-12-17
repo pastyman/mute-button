@@ -16,8 +16,9 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 
 /**
- * Messenger-style full-screen step for mandatory overlay permission:
- * explain → strong CTA → OEM/package-specific settings → seamless return → re-prompt if denied.
+ * Full-screen coach before overlay Settings:
+ * name Mute Button → explain what to turn on → OEM/AOSP deep-link (list last) →
+ * return → mandatory retry if denied.
  */
 class OverlayOnboardingActivity : AppCompatActivity() {
 
@@ -25,6 +26,8 @@ class OverlayOnboardingActivity : AppCompatActivity() {
     private lateinit var bubblePreview: ImageView
     private lateinit var title: TextView
     private lateinit var body: TextView
+    private lateinit var coachHeading: TextView
+    private lateinit var coachSteps: TextView
     private lateinit var hint: TextView
     private lateinit var cta: MaterialButton
     private lateinit var footnote: TextView
@@ -32,6 +35,7 @@ class OverlayOnboardingActivity : AppCompatActivity() {
     private var pulseAnimator: ObjectAnimator? = null
     private var awaitingGrant = false
     private var leftForSettings = false
+    private var lastPlan: OverlayPermission.OpenPlan? = null
 
     private val overlayLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -53,11 +57,13 @@ class OverlayOnboardingActivity : AppCompatActivity() {
         bubblePreview = findViewById(R.id.bubblePreview)
         title = findViewById(R.id.onboardingTitle)
         body = findViewById(R.id.onboardingBody)
+        coachHeading = findViewById(R.id.coachHeading)
+        coachSteps = findViewById(R.id.coachSteps)
         hint = findViewById(R.id.onboardingHint)
         cta = findViewById(R.id.ctaButton)
         footnote = findViewById(R.id.onboardingFootnote)
 
-        hint.visibility = View.VISIBLE
+        applyCoach(OverlayPermission.plan(this))
         cta.setOnClickListener { startPermissionFlow() }
         onBackPressedDispatcher.addCallback(
             this,
@@ -83,7 +89,6 @@ class OverlayOnboardingActivity : AppCompatActivity() {
             continueToMain()
             return
         }
-        // Only treat as “returned” after we actually left for Settings (avoids false deny).
         if (awaitingGrant && leftForSettings) {
             awaitingGrant = false
             leftForSettings = false
@@ -92,15 +97,11 @@ class OverlayOnboardingActivity : AppCompatActivity() {
     }
 
     private fun startPermissionFlow() {
-        val preview = OverlayPermission.plan(this)
-        if (preview.needsListGuidance) {
-            hint.setText(R.string.onboarding_hint_list_emphasis)
-        } else {
-            hint.setText(R.string.onboarding_hint_list)
-        }
-        hint.animate().cancel()
-        hint.alpha = 0.55f
-        hint.animate().alpha(1f).setDuration(200).start()
+        // Refresh coach for the preferred plan right before leaving.
+        applyCoach(OverlayPermission.plan(this))
+        coachSteps.animate().cancel()
+        coachSteps.alpha = 0.55f
+        coachSteps.animate().alpha(1f).setDuration(200).start()
 
         cta.isEnabled = false
         cta.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).withEndAction {
@@ -118,18 +119,26 @@ class OverlayOnboardingActivity : AppCompatActivity() {
         if (!result.started) {
             awaitingGrant = false
             Toast.makeText(this, R.string.onboarding_launch_failed, Toast.LENGTH_LONG).show()
-            title.setText(R.string.onboarding_title_denied)
-            body.setText(R.string.onboarding_body_launch_failed)
-            hint.setText(R.string.onboarding_hint_list_emphasis)
-            cta.setText(R.string.onboarding_cta_retry)
-            footnote.setText(R.string.onboarding_footnote_denied)
+            showDeniedState(launchFailed = true)
             return
         }
 
-        result.plan?.let { plan ->
-            if (plan.needsListGuidance) {
-                hint.setText(R.string.onboarding_hint_list_emphasis)
-            }
+        lastPlan = result.plan
+        result.plan?.let { applyCoach(it) }
+    }
+
+    private fun applyCoach(plan: OverlayPermission.OpenPlan) {
+        lastPlan = plan
+        if (plan.needsListGuidance) {
+            coachHeading.setText(R.string.onboarding_coach_heading_list)
+            coachSteps.setText(R.string.onboarding_coach_steps_list)
+            hint.setText(R.string.onboarding_hint_list)
+            body.setText(R.string.onboarding_body_list)
+        } else {
+            coachHeading.setText(R.string.onboarding_coach_heading_app)
+            coachSteps.setText(R.string.onboarding_coach_steps_app)
+            hint.setText(R.string.onboarding_hint_app)
+            body.setText(R.string.onboarding_body)
         }
     }
 
@@ -147,11 +156,20 @@ class OverlayOnboardingActivity : AppCompatActivity() {
                 }.start()
             return
         }
+        showDeniedState(launchFailed = false)
+    }
 
+    private fun showDeniedState(launchFailed: Boolean) {
         title.setText(R.string.onboarding_title_denied)
-        body.setText(R.string.onboarding_body_denied)
-        hint.visibility = View.VISIBLE
-        hint.setText(R.string.onboarding_hint_list_emphasis)
+        if (launchFailed) {
+            body.setText(R.string.onboarding_body_launch_failed)
+        } else {
+            body.setText(R.string.onboarding_body_denied)
+        }
+        // Denied → always show list-finding steps so the user knows what to do next.
+        coachHeading.setText(R.string.onboarding_coach_heading_list)
+        coachSteps.setText(R.string.onboarding_coach_steps_list)
+        hint.setText(R.string.onboarding_hint_list)
         cta.setText(R.string.onboarding_cta_retry)
         footnote.setText(R.string.onboarding_footnote_denied)
         ObjectAnimator.ofFloat(cta, View.TRANSLATION_X, 0f, -12f, 12f, -8f, 8f, 0f).apply {

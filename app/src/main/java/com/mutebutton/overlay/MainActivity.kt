@@ -8,6 +8,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.service.quicksettings.TileService
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.graphics.Typeface
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -16,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 /**
@@ -98,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         maybeRequestNotificationPermission()
-        // First paint: if overlay missing, force the app-specific settings flow once.
+        // First paint: if overlay missing, run the guided / OEM-aware flow once.
         if (!canDrawOverlays() && !autoPromptedOverlay) {
             autoPromptedOverlay = true
             openOverlaySettings()
@@ -209,15 +214,52 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Deep-link to **this app’s** overlay toggle (`package:com.mutebutton.overlay`),
-     * not the generic “apps that can draw over other apps” list.
+     * Prefer OEM/app-specific overlay pages. When the device will likely show the
+     * full apps list, show an in-app guide (find **Mute Button**) first, then open
+     * Settings. Always keeps the mandatory retry path via the gate button.
      */
     private fun openOverlaySettings() {
-        val intent = OverlayPermission.appOverlayIntent(this).apply {
+        val plan = OverlayPermission.plan(this)
+        if (plan.needsListGuidance) {
+            showOverlayListGuidanceDialog(plan.intent)
+        } else {
+            launchOverlaySettings(plan.intent)
+        }
+    }
+
+    private fun showOverlayListGuidanceDialog(settingsIntent: Intent) {
+        val appLabel = getString(R.string.app_name)
+        val raw = getString(R.string.overlay_guide_message, appLabel)
+        val message = SpannableString(raw)
+        val start = raw.indexOf(appLabel)
+        if (start >= 0) {
+            message.setSpan(
+                StyleSpan(Typeface.BOLD),
+                start,
+                start + appLabel.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.overlay_guide_title)
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton(R.string.overlay_guide_continue) { _, _ ->
+                launchOverlaySettings(settingsIntent)
+            }
+            .setNegativeButton(R.string.overlay_guide_cancel) { _, _ ->
+                toast(R.string.permission_denied_toast)
+                refreshUi()
+            }
+            .show()
+    }
+
+    private fun launchOverlaySettings(intent: Intent) {
+        val launchIntent = Intent(intent).apply {
             flags = flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
         }
         try {
-            overlayPermissionLauncher.launch(intent)
+            overlayPermissionLauncher.launch(launchIntent)
         } catch (t: Throwable) {
             OverlayPermission.openForThisApp(this)
         }

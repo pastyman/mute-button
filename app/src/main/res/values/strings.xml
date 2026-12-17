@@ -9,9 +9,13 @@
     <string name="mic_permission_title">Allow microphone access</string>
     <string name="mic_permission_body">Required so microphone mute works on this device.</string>
     <string name="permission_gate_title">Permission required</string>
-    <string name="permission_gate_body">Mute Button can’t work without “Display over other apps.” Tap below to open this app’s permission screen and turn it on. The bubble stays off until you grant it.</string>
+    <string name="permission_gate_body">Mute Button can’t work without “Display over other apps.” Tap below to open settings and turn it on for this app. The bubble stays off until you grant it.</string>
     <string name="permission_gate_retry">Grant overlay permission</string>
     <string name="permission_denied_toast">Overlay permission is required. Mute Button can’t run without it.</string>
+    <string name="overlay_guide_title">Turn on overlay for Mute Button</string>
+    <string name="overlay_guide_message">Your phone may show a list of apps.\n\n1. Find %1$s in the list\n2. Tap it\n3. Turn Allow / Display over other apps ON\n\nThen return here.</string>
+    <string name="overlay_guide_continue">Open settings</string>
+    <string name="overlay_guide_cancel">Not now</string>
     <string name="grant_mic_required">Grant microphone permission (required)</string>
     <string name="done_settings">Done</string>
     <string name="modes_title">Mute modes</string>

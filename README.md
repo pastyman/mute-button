@@ -4,17 +4,17 @@ On-screen mute control that sits beside the Android system navigation buttons (t
 
 ## Downloads
 
-Latest release: **[v1.0.3](https://github.com/pastyman/mute-button/releases/tag/v1.0.3)** (mandatory overlay permission + app-specific deep link)
+Latest release: **[v1.0.4](https://github.com/pastyman/mute-button/releases/tag/v1.0.4)** (OEM overlay intents + pre-settings dialog naming Mute Button)
 
 | APK | Link |
 |-----|------|
-| Release (recommended) | [mute-button-v1.0.3-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.3/mute-button-v1.0.3-release.apk) |
-| Debug | [mute-button-v1.0.3-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.3/mute-button-v1.0.3-debug.apk) |
+| Release (recommended) | [mute-button-v1.0.4-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.4/mute-button-v1.0.4-release.apk) |
+| Debug | [mute-button-v1.0.4-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.4/mute-button-v1.0.4-debug.apk) |
 
-Release APK is signed with a dedicated release keystore (sideload/testing). Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.3).
+Release APK is signed with a dedicated release keystore (sideload/testing). Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.4).
 
 ```bash
-adb install -r mute-button-v1.0.3-release.apk
+adb install -r mute-button-v1.0.4-release.apk
 ```
 
 ## Requirements
@@ -43,7 +43,7 @@ True injection into the system navigation bar needs OEM/system privileges. This 
 
 Open the app for a small settings screen (also via the FGS notification):
 
-1. **Overlay permission is mandatory.** On launch (and via **Grant overlay permission**), the app opens **this app’s** overlay screen (`ACTION_MANAGE_OVERLAY_PERMISSION` + `package:com.mutebutton.overlay`), never the generic apps list. If the user returns without granting, a clear gate UI explains the app can’t work and offers retry; the bubble/service stay blocked until granted.
+1. **Overlay permission is mandatory.** Tries OEM/app-specific screens (Samsung/Xiaomi/Huawei/Oppo/Vivo/Meizu + AOSP), then `ACTION_MANAGE_OVERLAY_PERMISSION` + `package:com.mutebutton.overlay`. When the device will show the full apps list, an in-app dialog first tells you to find **Mute Button** and turn Allow on. Gate UI + retry if denied; bubble/service stay blocked until granted.
 2. **Draggable overlay bubble** — on/off after overlay is granted. Starts/stops `MuteOverlayService`. Teal = unmuted, red = muted; drag to move (position saved). Microphone permission is also requested (required for mic mute on many devices).
 3. **Quick Settings tile** — on/off. When on, the **Sound** tile works (blue/on = unmuted, off = muted). When off, the tile is unavailable; unpin it in QS edit if you want it removed from the shade.
 

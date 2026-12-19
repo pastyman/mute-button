@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mute Button privacy policy</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1.25rem 3rem;
+    }
+    h1, h2 { line-height: 1.25; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #8886; text-align: left; padding: 0.45rem 0.6rem; vertical-align: top; }
+    code { font-size: 0.92em; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <h1>Mute Button privacy policy</h1>
+  <p><strong>App:</strong> Mute Button (<code>com.mutebutton.overlay</code>)<br>
+  <strong>Effective:</strong> 19 December 2026<br>
+  <strong>Source:</strong> <a href="https://github.com/pastyman/mute-button">github.com/pastyman/mute-button</a></p>
+  <p>This policy describes how the Android app Mute Button handles information, based on the app’s source code.</p>
+
+  <h2>Summary</h2>
+  <p>Mute Button is an on-device mute control. It toggles the microphone and speaker/media together, using a floating overlay bubble and an optional Quick Settings tile.</p>
+  <ul>
+    <li>The app <strong>does not show ads</strong>.</li>
+    <li>The app <strong>does not include analytics</strong>, crash-reporting, or advertising SDKs.</li>
+    <li>The app <strong>has no backend</strong>. It does not request the <code>INTERNET</code> permission.</li>
+    <li>The developer <strong>does not collect, receive, or sell personal data</strong>.</li>
+    <li>The app <strong>does not record audio</strong>. Microphone permission is requested so mute/unmute can work on devices that require it.</li>
+    <li>Mute state, mode settings, saved volumes, and bubble position stay in <strong>local SharedPreferences</strong> on the device.</li>
+  </ul>
+
+  <h2>What the app stores on the device</h2>
+  <p>Mute Button writes only local settings needed to restore its own state:</p>
+  <table>
+    <thead><tr><th>Stored locally</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Mute on/off</td><td>Restore mute after the overlay service or process restarts</td></tr>
+      <tr><td>Bubble on/off and Quick Settings tile on/off</td><td>Remember which mute modes the user enabled</td></tr>
+      <tr><td>Previous music, system, and voice-call volumes</td><td>Restore speaker/media volume when unmuting</td></tr>
+      <tr><td>Overlay bubble X/Y</td><td>Remember where the user dragged the bubble</td></tr>
+      <tr><td>Whether notification or microphone permission was already requested</td><td>Decide whether to open system settings after a denial</td></tr>
+    </tbody>
+  </table>
+  <p>These values live in Android <code>SharedPreferences</code> private to the app (<code>mute_button_prefs</code> and <code>perm_chain</code>). The app does not upload them.</p>
+
+  <h2>Android backup</h2>
+  <p>The app sets <code>android:allowBackup="true"</code> and includes SharedPreferences in Android backup / data-extraction rules. If the user has device backup enabled, <strong>Android (or the device OEM) may copy those local settings</strong> as part of the platform backup or device-transfer process. That copy is handled by the operating system, not by a Mute Button server. The developer does not operate a backup service and does not receive that data.</p>
+
+  <h2>Permissions and why they are used</h2>
+  <table>
+    <thead><tr><th>Permission</th><th>Why Mute Button asks for it</th></tr></thead>
+    <tbody>
+      <tr><td><code>SYSTEM_ALERT_WINDOW</code> (display over other apps)</td><td>Draw the draggable mute bubble over other apps</td></tr>
+      <tr><td><code>MODIFY_AUDIO_SETTINGS</code></td><td>Mute and unmute the microphone and audio streams</td></tr>
+      <tr><td><code>RECORD_AUDIO</code></td><td>Required on some devices so microphone mute works. The app does not start a recording session, capture microphone audio, or save audio files</td></tr>
+      <tr><td><code>FOREGROUND_SERVICE</code> and <code>FOREGROUND_SERVICE_SPECIAL_USE</code></td><td>Keep the overlay service running while the bubble is on</td></tr>
+      <tr><td><code>POST_NOTIFICATIONS</code></td><td>Show the ongoing overlay-service notification (Android 13+)</td></tr>
+      <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>Restart the bubble after reboot only if the user left the bubble enabled and overlay permission is still granted</td></tr>
+    </tbody>
+  </table>
+  <p>The Quick Settings tile is bound with <code>BIND_QUICK_SETTINGS_TILE</code>. That is a system service permission, not a user-facing data permission.</p>
+  <p>The app also declares package-visibility <code>&lt;queries&gt;</code> so it can open system Settings and some OEM permission screens during onboarding. Those queries do not grant extra access to other apps’ data.</p>
+
+  <h2>Microphone and audio</h2>
+  <p>Mute Button uses public Android audio APIs (<code>AudioManager</code> microphone mute and stream mute/volume). It does <strong>not</strong> use <code>AudioRecord</code>, <code>MediaRecorder</code>, or speech recognition. Granting microphone permission does not cause the app to listen to or transmit sound.</p>
+
+  <h2>Ads, analytics, accounts, and third parties</h2>
+  <ul>
+    <li><strong>Ads:</strong> none. There is no advertising SDK and no ad identifier use.</li>
+    <li><strong>Analytics / crash SDKs:</strong> none.</li>
+    <li><strong>Accounts / sign-in:</strong> none.</li>
+    <li><strong>Payments:</strong> none.</li>
+    <li><strong>Networking:</strong> the app does not declare <code>INTERNET</code> and does not send app data to a developer server.</li>
+    <li><strong>Libraries:</strong> the UI uses AndroidX and Google Material Components. Those libraries are used for the app interface. They are not configured here to collect user data.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>Mute Button is a device utility. It does not create accounts and does not knowingly collect personal information from anyone, including children.</p>
+
+  <h2>Your choices</h2>
+  <p>You can:</p>
+  <ul>
+    <li>Turn the overlay bubble or Quick Settings tile off in the app</li>
+    <li>Revoke overlay, microphone, or notification permission in Android Settings</li>
+    <li>Uninstall the app, which removes its local settings from the device (subject to any OS backup you control)</li>
+  </ul>
+
+  <h2>Changes</h2>
+  <p>If the app’s data practices change, this policy will be updated in the public repository.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy can be filed on the public GitHub repository: <a href="https://github.com/pastyman/mute-button/issues">github.com/pastyman/mute-button/issues</a>.</p>
+  <p>Markdown copy: <a href="https://github.com/pastyman/mute-button/blob/main/PRIVACY.md">PRIVACY.md</a></p>
+</body>
+</html>

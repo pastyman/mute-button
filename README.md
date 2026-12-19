@@ -2,6 +2,8 @@
 
 On-screen mute control that sits beside the Android system navigation buttons (triangle / circle / square) and toggles **microphone + media/speaker output** together.
 
+Privacy policy: [PRIVACY.md](PRIVACY.md) · [GitHub Pages](https://pastyman.github.io/mute-button/)
+
 ## Downloads
 
 Latest release: **[v1.0.9](https://github.com/pastyman/mute-button/releases/tag/v1.0.9)** (bubble auto-ON when overlay granted)

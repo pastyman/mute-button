@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_main)
+        EdgeToEdgeInsets.apply(this)
         preferences = MutePreferences(this)
 
         statusText = findViewById(R.id.statusText)

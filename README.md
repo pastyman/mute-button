@@ -21,7 +21,7 @@ adb install -r mute-button-v1.0.9-release.apk
 
 ## Requirements
 
-- Android 8.0+ (API 26), target API 34
+- Android 8.0+ (API 26), target API 36
 - Kotlin
 - Permissions: `SYSTEM_ALERT_WINDOW`, `MODIFY_AUDIO_SETTINGS`, `RECORD_AUDIO` (OEM mic mute), foreground service + notifications
 
@@ -67,6 +67,8 @@ Prefs persist across restarts. Boot only restarts the bubble if that mode is ena
 # local.properties must contain: sdk.dir=/path/to/Android/Sdk
 ./gradlew :app:assembleDebug
 ./gradlew :app:test
+# Play upload bundle (requires a local gitignored keystore.properties):
+./gradlew :app:bundleRelease
 ```
 
 ## Known OS limitations

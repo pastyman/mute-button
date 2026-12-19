@@ -94,6 +94,7 @@ class PermissionOnboardingActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_overlay_onboarding)
+        EdgeToEdgeInsets.apply(this)
         content = findViewById(R.id.onboardingContent)
         bubblePreview = findViewById(R.id.bubblePreview)
         stepLabel = findViewById(R.id.onboardingStepLabel)

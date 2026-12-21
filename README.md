@@ -6,6 +6,8 @@ Privacy policy: [PRIVACY.md](https://github.com/pastyman/mute-button/blob/main/P
 
 Signed Play App Bundle: [mute-button-v1.0.10-release.aab](https://github.com/pastyman/mute-button/releases/download/v1.0.10/mute-button-v1.0.10-release.aab)
 
+Play Store listing assets: [store-assets/](store-assets/)
+
 ## Downloads
 
 Latest release: **[v1.0.9](https://github.com/pastyman/mute-button/releases/tag/v1.0.9)** (bubble auto-ON when overlay granted)

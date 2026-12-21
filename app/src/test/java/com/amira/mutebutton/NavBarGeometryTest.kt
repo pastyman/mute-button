@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

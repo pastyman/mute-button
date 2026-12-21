@@ -4,24 +4,24 @@ On-screen mute control that sits beside the Android system navigation buttons (t
 
 Privacy policy: [PRIVACY.md](https://github.com/pastyman/mute-button/blob/main/PRIVACY.md)
 
-Signed Play App Bundle: [mute-button-v1.0.10-release.aab](https://github.com/pastyman/mute-button/releases/download/v1.0.10/mute-button-v1.0.10-release.aab)
+Signed Play App Bundle: [mute-button-v1.0.11-release.aab](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-v1.0.11-release.aab)
 
 Play Store listing assets: [store-assets/](store-assets/)
 
 ## Downloads
 
-Latest release: **[v1.0.9](https://github.com/pastyman/mute-button/releases/tag/v1.0.9)** (bubble auto-ON when overlay granted)
+Latest release: **[v1.0.11](https://github.com/pastyman/mute-button/releases/tag/v1.0.11)** (package `com.amira.mutebutton`)
 
 | File | Link |
 |------|------|
-| Signed Play AAB | [mute-button-v1.0.10-release.aab](https://github.com/pastyman/mute-button/releases/download/v1.0.10/mute-button-v1.0.10-release.aab) |
-| Release APK (sideload) | [mute-button-v1.0.9-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.9/mute-button-v1.0.9-release.apk) |
-| Debug APK | [mute-button-v1.0.9-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.9/mute-button-v1.0.9-debug.apk) |
+| Signed Play AAB | [mute-button-v1.0.11-release.aab](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-v1.0.11-release.aab) |
+| Release APK (sideload) | [mute-button-v1.0.11-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-v1.0.11-release.apk) |
+| Debug APK | [mute-button-v1.0.11-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-v1.0.11-debug.apk) |
 
-Release APK is signed with a dedicated release keystore (sideload/testing). Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.9).
+Release APK and Play App Bundle are signed with the Play upload keystore. Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.11).
 
 ```bash
-adb install -r mute-button-v1.0.9-release.apk
+adb install -r mute-button-v1.0.11-release.apk
 ```
 
 ## Requirements

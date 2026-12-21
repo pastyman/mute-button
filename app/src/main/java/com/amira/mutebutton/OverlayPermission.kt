@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -25,7 +25,7 @@ import androidx.activity.result.ActivityResultLauncher
 object OverlayPermission {
 
     private const val TAG = "OverlayPermission"
-    const val APP_PACKAGE = "com.mutebutton.overlay"
+    const val APP_PACKAGE = "com.amira.mutebutton"
 
     enum class Strategy {
         /** Single-app toggle — coach: turn on for Mute Button. */

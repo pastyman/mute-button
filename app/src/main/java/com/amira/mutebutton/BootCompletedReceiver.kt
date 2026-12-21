@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 import android.content.BroadcastReceiver
 import android.content.Context

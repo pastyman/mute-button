@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 /**
  * Clamps the mute bubble on-screen and keeps it out of the system nav inset

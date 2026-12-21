@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 /**
  * Pure geometry helpers for docking the mute control beside system nav controls.

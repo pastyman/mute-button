@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -431,8 +431,8 @@ class MuteOverlayService : Service() {
 
     companion object {
         private const val TAG = "MuteOverlayService"
-        const val ACTION_STOP = "com.mutebutton.overlay.action.STOP"
-        const val ACTION_TOGGLE_MUTE = "com.mutebutton.overlay.action.TOGGLE_MUTE"
+        const val ACTION_STOP = "com.amira.mutebutton.action.STOP"
+        const val ACTION_TOGGLE_MUTE = "com.amira.mutebutton.action.TOGGLE_MUTE"
         private const val NOTIFICATION_ID = 42
 
         fun start(context: Context) {

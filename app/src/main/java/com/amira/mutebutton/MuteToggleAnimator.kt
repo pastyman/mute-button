@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 import android.animation.AnimatorSet
 import android.animation.ArgbEvaluator

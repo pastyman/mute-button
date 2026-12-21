@@ -12,11 +12,11 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.mutebutton.overlay"
+    namespace = "com.amira.mutebutton"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mutebutton.overlay"
+        applicationId = "com.amira.mutebutton"
         minSdk = 26
         targetSdk = 36
         versionCode = 11

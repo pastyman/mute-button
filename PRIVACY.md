@@ -1,6 +1,6 @@
 # Mute Button privacy policy
 
-**App:** Mute Button (`com.mutebutton.overlay`)  
+**App:** Mute Button (`com.amira.mutebutton`)  
 **Effective:** 19 December 2026  
 **Source:** [github.com/pastyman/mute-button](https://github.com/pastyman/mute-button)
 

@@ -1,4 +1,4 @@
-package com.mutebutton.overlay
+package com.amira.mutebutton
 
 import android.content.ComponentName
 import android.content.Context
@@ -11,7 +11,7 @@ import android.service.quicksettings.TileService
  */
 object MuteStateHub {
 
-    const val ACTION_MUTE_CHANGED = "com.mutebutton.overlay.action.MUTE_CHANGED"
+    const val ACTION_MUTE_CHANGED = "com.amira.mutebutton.action.MUTE_CHANGED"
     const val EXTRA_MUTED = "muted"
 
     fun isMuted(context: Context): Boolean = MutePreferences(context).isMuted

@@ -8,6 +8,8 @@ Signed Play App Bundle: [mute-button-v1.0.11-release.aab](https://github.com/pas
 
 Play Store listing assets: [store-assets/](store-assets/)
 
+Foreground service demo: [mute-button-fgs-overlay-demo.mp4](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-fgs-overlay-demo.mp4)
+
 ## Downloads
 
 Latest release: **[v1.0.11](https://github.com/pastyman/mute-button/releases/tag/v1.0.11)** (package `com.amira.mutebutton`)
@@ -17,6 +19,7 @@ Latest release: **[v1.0.11](https://github.com/pastyman/mute-button/releases/tag
 | Signed Play AAB | [mute-button-v1.0.11-release.aab](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-v1.0.11-release.aab) |
 | Release APK (sideload) | [mute-button-v1.0.11-release.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-v1.0.11-release.apk) |
 | Debug APK | [mute-button-v1.0.11-debug.apk](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-v1.0.11-debug.apk) |
+| Foreground service demo | [mute-button-fgs-overlay-demo.mp4](https://github.com/pastyman/mute-button/releases/download/v1.0.11/mute-button-fgs-overlay-demo.mp4) |
 
 Release APK and Play App Bundle are signed with the Play upload keystore. Debug APK uses the Android debug keystore. See the [release notes](https://github.com/pastyman/mute-button/releases/tag/v1.0.11).
 
